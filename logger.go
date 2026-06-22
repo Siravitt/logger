@@ -9,14 +9,9 @@ import (
 	"github.com/rs/zerolog/log"
 )
 
-func DefaultConfig() Config {
-	return Config{
-		Level:  zerolog.InfoLevel,
-		Pretty: false,
-	}
-}
+// Trace < Debug < Info < Warn < Error < Fatal < Panic
 
-func InitLogger(cfg Config) {
+func InitLogger(cfg Config) error {
 	zerolog.TimeFieldFormat = time.RFC3339
 
 	var w io.Writer
@@ -26,9 +21,14 @@ func InitLogger(cfg Config) {
 		w = os.Stdout
 	}
 
-	logger := zerolog.New(w).With().Timestamp().Caller().Logger()
-	logger = logger.Level(cfg.Level)
+	log.Logger = zerolog.New(w).With().Timestamp().Caller().Logger()
 
-	// set global
-	log.Logger = logger
+	level, err := zerolog.ParseLevel(cfg.Level)
+	if err != nil {
+		level = zerolog.InfoLevel
+	}
+
+	log.Logger = log.Logger.Level(level)
+
+	return err
 }
